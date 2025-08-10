@@ -1,0 +1,65 @@
+services:
+  # Backend Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mern-ai-backend
+    ports:
+      - "4000:4000"
+    env_file:
+      - .env.production
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - CLIENT_URL=http://localhost:3000
+    restart: unless-stopped
+    networks:
+      - mern-network
+    # healthcheck:
+    #   test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4000/health"]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 5
+    #   start_period: 60s
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mern-ai-frontend
+    ports:
+      - "3000:5173"
+    environment:
+      - VITE_GRAPHQL_URL=http://localhost:4000/graphql
+      - VITE_API_URL=http://localhost:4000
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - mern-network
+
+  # Redis (Optional - for caching and sessions)
+  redis:
+    image: redis:7-alpine
+    container_name: mern-ai-redis
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+    networks:
+      - mern-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  mern-network:
+    driver: bridge
+    name: mern-ai-network
+
+volumes:
+  redis_data:
+    driver: local

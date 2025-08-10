@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mern-ai-app
+  labels:
+    name: mern-ai-app
+    app: mern-stack
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: mern-ai-app
+data:
+  NODE_ENV: "production"
+  CLIENT_URL: "http://localhost:3000"
+  JWT_EXPIRES_IN: "7d"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: app-secrets
+  namespace: mern-ai-app
+type: Opaque
+stringData:
+  MONGODB_URI: "your-mongodb-connection-string"
+  JWT_SECRET: "your-jwt-secret-here"
+  OPENAI_API_KEY: "your-openai-api-key-here"

@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  namespace: mern-ai-app
+  labels:
+    app: frontend
+    tier: presentation
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+        tier: presentation
+    spec:
+      containers:
+      - name: frontend
+        image: mern-ai-app-frontend:latest
+        imagePullPolicy: Never # Use local image
+        ports:
+        - containerPort: 5173
+          name: http
+        env:
+        - name: VITE_GRAPHQL_URL
+          value: "http://backend-service:4000/graphql"
+        - name: VITE_API_URL
+          value: "http://backend-service:4000"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5173
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5173
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+  namespace: mern-ai-app
+  labels:
+    app: frontend
+    tier: presentation
+spec:
+  type: LoadBalancer
+  ports:
+  - port: 3000
+    targetPort: 5173
+    protocol: TCP
+    name: http
+  selector:
+    app: frontend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service-internal
+  namespace: mern-ai-app
+  labels:
+    app: frontend
+    tier: presentation
+spec:
+  type: ClusterIP
+  ports:
+  - port: 3000
+    targetPort: 5173
+    protocol: TCP
+    name: http
+  selector:
+    app: frontend
